@@ -48,6 +48,7 @@ func (p *batchProcessor) Close() {
 
 	if p.notified {
 		p.mu.Unlock()
+		<-p.done
 		return
 	}
 
