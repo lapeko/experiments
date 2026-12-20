@@ -43,8 +43,25 @@ FROM participant as p
 LEFT JOIN conference_registration as cr ON p.id = cr.participant_id
 GROUP BY p.id, p.name;
 
--- TODO
 -- Для каждой конференции вывести ID, название и количество докладов по каждому из трёх статусов отдельными столбцами. Включить конференции без докладов.
+SELECT conference.id, conference.name, COUNT(
+    CASE
+        WHEN report.status = 'scheduled' THEN 1 ELSE NULL
+    END
+), COUNT(
+    CASE
+        WHEN report.status = 'completed' THEN 1 ELSE NULL
+    END
+), COUNT(
+    CASE
+        WHEN report.status = 'cancelled' THEN 1 ELSE NULL
+    END
+)
+FROM conference
+LEFT JOIN report ON conference.id = report.conference_id
+GROUP BY (conference.id, conference.name);
+
+-- TODO
 -- Вывести ID, названия и продолжительность докладов, продолжительность которых выше средней продолжительности всех докладов.
 -- Вывести ID и имена участников, которые зарегистрированы хотя бы на одну конференцию, но ни разу не выступали спикерами.
 -- Вывести ID, названия и продолжительность докладов, продолжительность которых выше средней продолжительности докладов в рамках той же конференции.
