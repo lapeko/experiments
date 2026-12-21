@@ -45,10 +45,55 @@ CREATE TABLE candidate_response(
 
     PRIMARY KEY (candidate_id, vacancy_id)
 );
+
 -- Часть 2. SQL-запросы
 -- 1. Для каждого кандидата вывести ID, имя, количество его навыков и количество откликов. Включить кандидатов без навыков и откликов.
+SELECT candidate.id, candidate.name, COUNT(DISTINCT candidate_skill.skill_id), COUNT(DISTINCT candidate_response.vacancy_id)
+FROM candidate
+LEFT JOIN candidate_skill ON candidate.id = candidate_skill.candidate_id
+LEFT JOIN candidate_response ON candidate.id = candidate_response.candidate_id
+GROUP BY (candidate.id, candidate.name);
+
 -- 2. Для каждой вакансии вывести ID, название и количество откликнувшихся кандидатов, обладающих хотя бы одним требуемым навыком на необходимом уровне или выше. Включить вакансии без подходящих кандидатов.
+SELECT vacancy.id, vacancy.name, COUNT(DISTINCT candidate_skill.candidate_id)
+FROM vacancy
+LEFT JOIN vacancy_skill ON vacancy.id = vacancy_skill.vacancy_id
+LEFT JOIN candidate_response ON vacancy.id = candidate_response.vacancy_id
+LEFT JOIN candidate_skill ON candidate_response.candidate_id = candidate_skill.candidate_id
+    AND candidate_response.vacancy_id = vacancy.id
+    AND candidate_skill.skill_id = vacancy_skill.skill_id
+    AND candidate_skill.level >= vacancy_skill.min_level
+GROUP BY vacancy.id, vacancy.name;
+
 -- 3. Для каждого отклика вывести ID кандидата, ID вакансии и количество требований, которым кандидат не соответствует. Учитывать как отсутствующие навыки, так и недостаточный уровень владения.
+SELECT candidate_response.candidate_id, candidate_response.vacancy_id, COUNT(DISTINCT vacancy_skill.skill_id) - COUNT(DISTINCT candidate_skill.skill_id)
+FROM candidate_response
+LEFT JOIN vacancy_skill ON candidate_response.vacancy_id = vacancy_skill.vacancy_id
+LEFT JOIN candidate_skill ON candidate_response.candidate_id = candidate_skill.candidate_id
+    AND vacancy_skill.skill_id = candidate_skill.skill_id
+    AND candidate_skill.level >= vacancy_skill.min_level
+GROUP BY candidate_response.candidate_id, candidate_response.vacancy_id;
+
 -- 4. Вывести ID и имена кандидатов и ID соответствующих вакансий, на которые они откликнулись и соответствуют абсолютно всем требованиям. Если у вакансии нет требований к навыкам, любой откликнувшийся кандидат считается подходящим.
+SELECT candidate.id, candidate.name, vacancy.id
+FROM candidate
+INNER JOIN candidate_response ON candidate.id = candidate_response.candidate_id
+LEFT JOIN vacancy_skill ON candidate_response.vacancy_id = vacancy_skill.vacancy_id
+LEFT JOIN candidate_skill ON candidate.id = candidate_skill.candidate_id
+    AND vacancy_skill.skill_id = candidate_skill.skill_id
+    AND candidate_skill.level >= vacancy_skill.min_level
+GROUP BY candidate.id, candidate.name, vacancy.id
+HAVING COUNT(DISTINCT candidate_skill.skill_id) = COUNT(DISTINCT vacancy_skill.skill_id)
+
 -- 5. Вывести ID и названия вакансий, предлагаемая зарплата которых выше средней зарплаты по всем вакансиям и на которые никто не откликнулся.
+SELECT vacancy.id, vacancy.name, vacancy.salary
+FROM vacancy
+LEFT JOIN candidate_response ON vacancy.id = candidate_response.vacancy_id
+WHERE vacancy.salary > (
+    SELECT AVG(vacancy.salary)
+    FROM vacancy
+)
+GROUP BY vacancy.id, vacancy.name, vacancy.salary
+HAVING COUNT(candidate_response.candidate_id) = 0;
+
 -- Запросы 2–4 — основной челлендж. Подсказок заранее не даю.
