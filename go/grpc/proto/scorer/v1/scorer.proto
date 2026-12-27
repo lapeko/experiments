@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package scorer.v1;
+
+option go_package = "grpc/gen/scorer/v1;scorerv1";
+
+service ScorerService {
+  rpc ScoreIdea(ScoreIdeaRequest) returns (ScoreIdeaResponse);
+  rpc ListCriteria(ListCriteriaRequest) returns (ListCriteriaResponse);
+}
+
+message ScoreIdeaRequest {
+  string title = 1;
+  int32 reach = 2;
+  int32 effort = 3;
+}
+
+message ScoreIdeaResponse {
+  int32 score = 1;
+  string verdict = 2;
+}
+
+message ListCriteriaRequest {}
+
+message Criterion {
+  string name = 1;
+  string description = 2;
+}
+
+message ListCriteriaResponse {
+  repeated Criterion criteria = 1;
+}
